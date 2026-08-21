@@ -78,7 +78,7 @@ jobs:
         pip install pytest httpx
         
     - name: Run Pytest
-      run: pytest tests/
+      run: PYTHONPATH=. pytest tests/
 
   docker-build:
     name: Validate Docker Builds
