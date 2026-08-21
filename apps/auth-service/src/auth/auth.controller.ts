@@ -2,7 +2,7 @@ import { Controller, Post, Get, Body, HttpCode, HttpStatus, UseGuards, Request, 
 import { AuthGuard } from '@nestjs/passport';
 import { AuthService } from './auth.service';
 import { RegisterDto, LoginDto } from './auth.dto';
-import { Response } from 'express';
+import type { Response } from 'express';
 
 @Controller('auth')
 export class AuthController {

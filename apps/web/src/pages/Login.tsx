@@ -21,7 +21,7 @@ export function Login() {
     
     loginMutate({ email, password }, {
       onSuccess: (data) => {
-        login(data.access_token);
+        login(data.access_token, data.refresh_token);
         navigate('/dashboard');
       },
       onError: (err: any) => {

@@ -45,7 +45,7 @@ export class AuthService {
       where: { email: dto.email }
     });
     
-    if (!user) {
+    if (!user || !user.password_hash) {
       throw new UnauthorizedException('Invalid credentials');
     }
 

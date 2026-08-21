@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { PlayCircle, ShieldAlert, Cpu } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
-import apiClient from '../api/client';
+import { apiClient } from '../api/client';
 
 export function Demo() {
   const [isLoading, setIsLoading] = useState(false);
