@@ -4,6 +4,13 @@ import { PrismaService } from '../prisma/prisma.service';
 import * as bcrypt from 'bcrypt';
 import { RegisterDto, LoginDto } from './auth.dto';
 
+export interface OAuthProfile {
+  provider: string;
+  providerId: string;
+  email: string;
+  name: string;
+}
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -55,6 +62,84 @@ export class AuthService {
       where: { user_id: userId }
     });
     return { message: 'Logged out successfully' };
+  }
+
+  async refresh(refreshToken: string) {
+    try {
+      const payload = this.jwtService.verify(refreshToken, {
+        secret: process.env.JWT_REFRESH_SECRET || 'refreshSecret'
+      });
+      
+      const userId = payload.sub;
+      const dbTokens = await this.prisma.refreshToken.findMany({
+        where: { user_id: userId }
+      });
+      
+      let matchedToken = null;
+      for (const t of dbTokens) {
+        if (await bcrypt.compare(refreshToken, t.token)) {
+          matchedToken = t;
+          break;
+        }
+      }
+      
+      if (!matchedToken || matchedToken.expires_at < new Date()) {
+        throw new UnauthorizedException('Invalid or expired refresh token');
+      }
+      
+      await this.prisma.refreshToken.delete({ where: { id: matchedToken.id } });
+      return this.generateTokens(userId, payload.email);
+    } catch (e) {
+      throw new UnauthorizedException('Invalid refresh token');
+    }
+  }
+
+  async validateOAuthUser(profile: OAuthProfile) {
+    let user = await this.prisma.user.findUnique({
+      where: { email: profile.email }
+    });
+
+    if (!user) {
+      user = await this.prisma.user.create({
+        data: {
+          email: profile.email,
+          name: profile.name,
+          auth_provider: profile.provider,
+          provider_id: profile.providerId,
+          // target_role and experience_level can be set later by user
+        }
+      });
+    } else if (user.auth_provider === 'LOCAL') {
+      // Optional: link account if they previously signed up with email
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data: {
+          auth_provider: profile.provider,
+          provider_id: profile.providerId
+        }
+      });
+    }
+
+    return this.generateTokens(user.id, user.email);
+  }
+
+  async createDemoUser() {
+    const demoEmail = 'demo@ai-interview.com';
+    let user = await this.prisma.user.findUnique({
+      where: { email: demoEmail }
+    });
+
+    if (!user) {
+      user = await this.prisma.user.create({
+        data: {
+          email: demoEmail,
+          name: 'Demo User',
+          auth_provider: 'LOCAL',
+        }
+      });
+    }
+
+    return this.generateTokens(user.id, user.email);
   }
 
   private async generateTokens(userId: string, email: string) {

@@ -5,6 +5,7 @@ import { InterviewGateway } from './interview.gateway';
 import { InterviewService } from './interview.service';
 import { InterviewController } from './interview.controller';
 import { PrismaModule } from '../prisma/prisma.module';
+import { JwtStrategy } from '../auth/jwt.strategy';
 
 @Module({
   imports: [
@@ -15,6 +16,6 @@ import { PrismaModule } from '../prisma/prisma.module';
     }),
   ],
   controllers: [InterviewController],
-  providers: [InterviewGateway, InterviewService],
+  providers: [InterviewGateway, InterviewService, JwtStrategy],
 })
 export class InterviewModule {}

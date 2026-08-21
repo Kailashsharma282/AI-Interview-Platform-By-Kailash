@@ -11,6 +11,7 @@ import { Results } from './pages/Results';
 import { Demo } from './pages/Demo';
 import { Profile } from './pages/Profile';
 import { Settings } from './pages/Settings';
+import { OAuthCallback } from './pages/OAuthCallback';
 
 const queryClient = new QueryClient();
 
@@ -30,6 +31,7 @@ function App() {
             <Route path="profile" element={<Profile />} />
             <Route path="settings" element={<Settings />} />
             <Route path="demo" element={<Demo />} />
+            <Route path="oauth/callback" element={<OAuthCallback />} />
           </Route>
         </Routes>
       </BrowserRouter>

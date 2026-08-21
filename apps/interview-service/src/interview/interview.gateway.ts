@@ -63,9 +63,24 @@ export class InterviewGateway implements OnGatewayConnection, OnGatewayDisconnec
       client.emit('INTERVIEW_STARTED', { 
         message: 'Successfully started interview',
       });
+      
+      try {
+        const axios = require('axios');
+        const aiServiceUrl = process.env.AI_SERVICE_URL || 'http://localhost:8000';
+        
+        const qRes = await axios.post(`${aiServiceUrl}/api/generate-question`, {
+          context: session,
+          previous_qa: []
+        });
+        
+        const firstQuestion = qRes.data.question;
+        const newQ = await this.interviewService.saveQuestion(interviewId, firstQuestion, session.topics[0] || 'general', 1);
+        client.emit('FOLLOWUP_GENERATED', { question: firstQuestion, questionId: newQ.id });
+      } catch (err) {
+        console.error('Failed to generate first question:', err.message);
+        client.emit('ERROR', { text: "Sorry, I couldn't connect to the AI to start the interview. Please try again later." });
+      }
     }
-
-    // In a full implementation, we'd trigger AI for the first question here.
   }
 
   @SubscribeMessage('submit_audio')
@@ -85,7 +100,7 @@ export class InterviewGateway implements OnGatewayConnection, OnGatewayDisconnec
       // 1. Transcribe
       const transcribeRes = await axios.post(`${aiServiceUrl}/api/transcribe`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' }
-      }).catch((e: any) => ({ data: { transcript: "This is a transcribed mock response from the candidate." } }));
+      });
       
       const transcript = transcribeRes.data.transcript;
       client.emit('TRANSCRIPT_FINAL', { transcript });
@@ -95,9 +110,9 @@ export class InterviewGateway implements OnGatewayConnection, OnGatewayDisconnec
       
       const evalRes = await axios.post(`${aiServiceUrl}/api/evaluate-answer`, {
         context: session,
-        question: "Tell me about a challenging project.", // To be dynamic
+        question: "Please evaluate the candidate's answer based on the role.", 
         answer: transcript
-      }).catch((e: any) => ({ data: { score: 85, feedback: "Good answer", follow_up_question: "Any specific challenges?" } }));
+      });
 
       const score = evalRes.data.score;
       const feedback = evalRes.data.feedback;

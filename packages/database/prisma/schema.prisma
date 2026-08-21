@@ -4,13 +4,14 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 model User {
   id               String       @id @default(uuid())
   email            String       @unique
-  password_hash    String
+  password_hash    String?
+  auth_provider    String       @default("LOCAL")
+  provider_id      String?
   name             String
   target_role      String?
   experience_level String?

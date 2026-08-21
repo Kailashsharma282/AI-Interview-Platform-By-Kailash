@@ -15,3 +15,32 @@ apiClient.interceptors.request.use((config) => {
   }
   return config;
 });
+
+apiClient.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const originalRequest = error.config;
+    if (error.response?.status === 401 && !originalRequest._retry) {
+      originalRequest._retry = true;
+      try {
+        const { refreshToken } = useAuthStore.getState();
+        if (!refreshToken) throw new Error('No refresh token');
+        
+        const res = await axios.post(`${import.meta.env.VITE_API_URL || '/api'}/auth/refresh`, {
+          refresh_token: refreshToken
+        });
+        
+        const { access_token, refresh_token: new_refresh } = res.data;
+        useAuthStore.getState().login(access_token, new_refresh);
+        
+        originalRequest.headers.Authorization = `Bearer ${access_token}`;
+        return apiClient(originalRequest);
+      } catch (e) {
+        useAuthStore.getState().logout();
+        window.location.href = '/login';
+        return Promise.reject(e);
+      }
+    }
+    return Promise.reject(error);
+  }
+);

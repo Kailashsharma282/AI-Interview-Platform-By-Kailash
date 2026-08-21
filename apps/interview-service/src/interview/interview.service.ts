@@ -116,7 +116,7 @@ export class InterviewService {
       data: {
         score,
         feedback: JSON.stringify({ text: feedback }),
-        answers: { connect: { id: answer.id } }
+        answer: { connect: { id: answer.id } }
       }
     });
 

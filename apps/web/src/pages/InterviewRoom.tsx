@@ -9,9 +9,7 @@ export function InterviewRoom() {
   const [isMicOn, setIsMicOn] = useState(true);
   const [isVideoOn, setIsVideoOn] = useState(true);
   const [isRecording, setIsRecording] = useState(false);
-  const [transcript, setTranscript] = useState<{role: 'ai'|'user', text: string}[]>([
-    { role: 'ai', text: "Hello! I'm ready to begin the interview. We will be evaluating your technical skills today." }
-  ]);
+  const [transcript, setTranscript] = useState<{role: 'ai'|'user', text: string}[]>([]);
   const [isAiProcessing, setIsAiProcessing] = useState(false);
   const [currentQuestionId, setCurrentQuestionId] = useState<string | null>(null);
   const [, setScores] = useState<number[]>([]);
@@ -23,16 +21,19 @@ export function InterviewRoom() {
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   
-  const { accessToken } = useAuthStore();
+  const { accessToken: storeToken } = useAuthStore();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const interviewId = searchParams.get('id') || 'temp-interview-123';
+  const urlToken = searchParams.get('token');
+  const accessToken = urlToken || storeToken;
 
   useEffect(() => {
     // 1. Initialize Socket.io connection
     if (!accessToken) return;
     
-    socketRef.current = io('http://localhost:3002', {
+    const wsUrl = import.meta.env.VITE_WS_URL || 'http://localhost:3002';
+    socketRef.current = io(wsUrl, {
       auth: { token: `Bearer ${accessToken}` }
     });
 

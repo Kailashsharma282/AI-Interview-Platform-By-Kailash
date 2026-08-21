@@ -1,8 +1,10 @@
-import { Controller, Post, Get, Param, Body, UseInterceptors, UploadedFile, Req } from '@nestjs/common';
+import { Controller, Post, Get, Param, Body, UseInterceptors, UploadedFile, Req, UseGuards } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { InterviewService } from './interview.service';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
 @Controller()
+@UseGuards(JwtAuthGuard)
 export class InterviewController {
   constructor(private readonly interviewService: InterviewService) {}
 
@@ -15,7 +17,7 @@ export class InterviewController {
     @Body('topics') topics: string, // JSON stringified array
     @UploadedFile() resume?: Express.Multer.File,
   ) {
-    const userId = req.user?.sub || 'test-user-id'; // In reality from JWT AuthGuard
+    const userId = req.user.sub;
     let parsedResumeText = null;
 
     if (resume) {
@@ -41,7 +43,7 @@ export class InterviewController {
 
   @Get()
   async getInterviews(@Req() req: any) {
-    const userId = req.user?.sub || 'test-user-id'; // In reality from JWT AuthGuard
+    const userId = req.user.sub;
     // Note: We need a findMany method in InterviewService
     return this.interviewService.getInterviewsByUser(userId);
   }

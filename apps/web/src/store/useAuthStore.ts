@@ -12,8 +12,9 @@ interface User {
 interface AuthState {
   user: User | null;
   accessToken: string | null;
+  refreshToken: string | null;
   isAuthenticated: boolean;
-  login: (token: string) => void;
+  login: (accessToken: string, refreshToken: string) => void;
   logout: () => void;
 }
 
@@ -22,18 +23,19 @@ export const useAuthStore = create<AuthState>()(
     (set) => ({
       user: null,
       accessToken: null,
+      refreshToken: null,
       isAuthenticated: false,
-      login: (token) => {
+      login: (accessToken, refreshToken) => {
         try {
-          const decoded: any = jwtDecode(token);
+          const decoded: any = jwtDecode(accessToken);
           const user = { id: decoded.sub, email: decoded.email };
-          set({ accessToken: token, user, isAuthenticated: true });
+          set({ accessToken, refreshToken, user, isAuthenticated: true });
         } catch (e) {
           console.error("Failed to decode token", e);
         }
       },
       logout: () => {
-        set({ user: null, accessToken: null, isAuthenticated: false });
+        set({ user: null, accessToken: null, refreshToken: null, isAuthenticated: false });
       } }),
     {
       name: 'auth-storage' }
