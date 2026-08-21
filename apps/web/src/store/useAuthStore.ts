@@ -1,0 +1,41 @@
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import { jwtDecode } from 'jwt-decode';
+
+interface User {
+  id: string;
+  email: string;
+  name?: string;
+  target_role?: string;
+}
+
+interface AuthState {
+  user: User | null;
+  accessToken: string | null;
+  isAuthenticated: boolean;
+  login: (token: string) => void;
+  logout: () => void;
+}
+
+export const useAuthStore = create<AuthState>()(
+  persist(
+    (set) => ({
+      user: null,
+      accessToken: null,
+      isAuthenticated: false,
+      login: (token) => {
+        try {
+          const decoded: any = jwtDecode(token);
+          const user = { id: decoded.sub, email: decoded.email };
+          set({ accessToken: token, user, isAuthenticated: true });
+        } catch (e) {
+          console.error("Failed to decode token", e);
+        }
+      },
+      logout: () => {
+        set({ user: null, accessToken: null, isAuthenticated: false });
+      } }),
+    {
+      name: 'auth-storage' }
+  )
+);

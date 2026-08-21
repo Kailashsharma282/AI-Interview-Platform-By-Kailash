@@ -1,0 +1,27 @@
+{
+  "name": "ai-interview-platform",
+  "version": "1.0.0",
+  "description": "Production-quality AI Interview Platform",
+  "private": true,
+  "scripts": {
+    "dev": "pnpm -r run dev",
+    "build": "pnpm -r run build",
+    "test": "pnpm -r run test",
+    "test:e2e": "pnpm -r run test:e2e",
+    "lint": "pnpm -r run lint"
+  },
+  "devDependencies": {
+    "typescript": "^5.0.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@prisma/client",
+      "@prisma/engines",
+      "bcrypt",
+      "prisma",
+      "unrs-resolver",
+      "esbuild",
+      "@swc/core"
+    ]
+  }
+}
