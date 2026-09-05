@@ -2,7 +2,7 @@ import { InterviewService } from './interview.service';
 export declare class InterviewController {
     private readonly interviewService;
     constructor(interviewService: InterviewService);
-    createInterview(req: any, role: string, difficulty: string, topics: string, resume?: Express.Multer.File): Promise<{
+    createInterview(req: any, role: string, difficulty: string, topics: any, resume?: Express.Multer.File): Promise<{
         id: string;
         created_at: Date;
         user_id: string;

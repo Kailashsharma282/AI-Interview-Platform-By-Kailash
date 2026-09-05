@@ -7,6 +7,7 @@ export class AuthProxyMiddleware implements NestMiddleware {
   private proxy = createProxyMiddleware({
     target: process.env.AUTH_SERVICE_URL || 'http://localhost:3001',
     changeOrigin: true,
+    pathRewrite: { '^/api': '' },
   });
 
   use(req: Request, res: Response, next: NextFunction) {
@@ -19,6 +20,7 @@ export class InterviewProxyMiddleware implements NestMiddleware {
   private proxy = createProxyMiddleware({
     target: process.env.INTERVIEW_SERVICE_URL || 'http://localhost:3002',
     changeOrigin: true,
+    pathRewrite: { '^/api': '' },
   });
 
   use(req: Request, res: Response, next: NextFunction) {

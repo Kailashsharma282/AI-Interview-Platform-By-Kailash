@@ -29,8 +29,8 @@ export function Landing() {
             transition={{ delay: 0.1 }}
             className="text-5xl lg:text-7xl font-bold tracking-tight mb-6 leading-[1.1]"
           >
-            Master your next <br className="hidden lg:block" />
-            interview with <br className="hidden lg:block" />
+            Master Your Next <br className="hidden lg:block" />
+            Interview with <br className="hidden lg:block" />
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-500">AI Precision</span>
           </motion.h1>
           

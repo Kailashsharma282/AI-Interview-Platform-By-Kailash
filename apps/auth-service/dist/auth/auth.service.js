@@ -71,7 +71,7 @@ let AuthService = class AuthService {
                 experience_level: dto.experience_level
             }
         });
-        return this.generateTokens(user.id, user.email);
+        return this.generateTokens(user.id, user.email, { name: user.name, target_role: user.target_role });
     }
     async login(dto) {
         const user = await this.prisma.user.findUnique({
@@ -84,7 +84,7 @@ let AuthService = class AuthService {
         if (!isPasswordValid) {
             throw new common_1.UnauthorizedException('Invalid credentials');
         }
-        return this.generateTokens(user.id, user.email);
+        return this.generateTokens(user.id, user.email, { name: user.name, target_role: user.target_role });
     }
     async logout(userId) {
         await this.prisma.refreshToken.deleteMany({
@@ -112,7 +112,8 @@ let AuthService = class AuthService {
                 throw new common_1.UnauthorizedException('Invalid or expired refresh token');
             }
             await this.prisma.refreshToken.delete({ where: { id: matchedToken.id } });
-            return this.generateTokens(userId, payload.email);
+            const user = await this.prisma.user.findUnique({ where: { id: userId } });
+            return this.generateTokens(userId, payload.email, { name: user?.name, target_role: user?.target_role });
         }
         catch (e) {
             throw new common_1.UnauthorizedException('Invalid refresh token');
@@ -133,7 +134,7 @@ let AuthService = class AuthService {
             });
         }
         else if (user.auth_provider === 'LOCAL') {
-            await this.prisma.user.update({
+            user = await this.prisma.user.update({
                 where: { id: user.id },
                 data: {
                     auth_provider: profile.provider,
@@ -141,7 +142,7 @@ let AuthService = class AuthService {
                 }
             });
         }
-        return this.generateTokens(user.id, user.email);
+        return this.generateTokens(user.id, user.email, { name: user.name, target_role: user.target_role });
     }
     async createDemoUser() {
         const demoEmail = 'demo@ai-interview.com';
@@ -153,14 +154,19 @@ let AuthService = class AuthService {
                 data: {
                     email: demoEmail,
                     name: 'Demo User',
+                    target_role: 'Full Stack Engineer',
                     auth_provider: 'LOCAL',
                 }
             });
         }
-        return this.generateTokens(user.id, user.email);
+        return this.generateTokens(user.id, user.email, { name: user.name, target_role: user.target_role });
     }
-    async generateTokens(userId, email) {
+    async generateTokens(userId, email, extra) {
         const payload = { sub: userId, email };
+        if (extra?.name)
+            payload.name = extra.name;
+        if (extra?.target_role)
+            payload.target_role = extra.target_role;
         const accessToken = this.jwtService.sign(payload);
         const refreshToken = this.jwtService.sign(payload, {
             secret: process.env.JWT_REFRESH_SECRET || 'refreshSecret',

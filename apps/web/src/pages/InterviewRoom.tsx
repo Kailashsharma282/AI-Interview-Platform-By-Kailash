@@ -16,6 +16,7 @@ export function InterviewRoom() {
   
   const videoRef = useRef<HTMLVideoElement>(null);
   const [stream, setStream] = useState<MediaStream | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
   
   const socketRef = useRef<Socket | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -89,6 +90,7 @@ export function InterviewRoom() {
     const initMedia = async () => {
       try {
         const mediaStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        streamRef.current = mediaStream;
         setStream(mediaStream);
         if (videoRef.current) {
           videoRef.current.srcObject = mediaStream;
@@ -100,10 +102,10 @@ export function InterviewRoom() {
     initMedia();
 
     return () => {
-      if (stream) stream.getTracks().forEach(track => track.stop());
+      if (streamRef.current) streamRef.current.getTracks().forEach(track => track.stop());
       if (socketRef.current) socketRef.current.disconnect();
     };
-  }, [accessToken]);
+  }, [accessToken, interviewId, navigate]);
 
   // Audio Recording Logic
   const startRecording = () => {

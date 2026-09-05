@@ -1,9 +1,19 @@
 import { Play, FileText, History, Plus } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { useEffect } from 'react';
 import { useInterviews } from '../api/queries';
+import { useAuthStore } from '../store/useAuthStore';
 
 export function Dashboard() {
+  const navigate = useNavigate();
+  const { user, isAuthenticated } = useAuthStore();
   const { data: interviews = [], isLoading } = useInterviews();
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      navigate('/login');
+    }
+  }, [isAuthenticated, navigate]);
 
   const totalInterviews = interviews.length;
   
@@ -36,8 +46,8 @@ export function Dashboard() {
     <div className="flex-1 w-full max-w-7xl mx-auto px-4 py-8">
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="text-3xl font-bold">Dashboard</h1>
-          <p className="text-slate-400">Ready for your next interview?</p>
+          <h1 className="text-3xl font-bold">Welcome back{user?.name ? `, ${user.name}` : ''}!</h1>
+          <p className="text-slate-400">Ready for your next interview{user?.target_role ? ` for ${user.target_role}` : ''}?</p>
         </div>
         <Link to="/interview/create" className="btn-primary flex items-center gap-2">
           <Plus className="w-5 h-5" />

@@ -13,8 +13,22 @@ export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
     consumer
       .apply(AuthProxyMiddleware)
-      .forRoutes('auth')
+      .forRoutes(
+        'auth',
+        'auth/*',
+        'api/auth',
+        'api/auth/*',
+      )
       .apply(InterviewProxyMiddleware)
-      .forRoutes('interview');
+      .forRoutes(
+        'interview',
+        'interview/*',
+        'interviews',
+        'interviews/*',
+        'api/interview',
+        'api/interview/*',
+        'api/interviews',
+        'api/interviews/*',
+      );
   }
 }

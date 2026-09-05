@@ -35,11 +35,23 @@ let InterviewController = class InterviewController {
                 console.error('Failed to parse PDF', err);
             }
         }
+        let parsedTopics = [];
+        if (Array.isArray(topics)) {
+            parsedTopics = topics;
+        }
+        else if (typeof topics === 'string') {
+            try {
+                parsedTopics = JSON.parse(topics || '[]');
+            }
+            catch {
+                parsedTopics = topics ? [topics] : [];
+            }
+        }
         const interview = await this.interviewService.createInterview({
             userId,
             role,
             difficulty,
-            topics: JSON.parse(topics || '[]'),
+            topics: parsedTopics,
             resumeText: parsedResumeText,
         });
         return interview;
@@ -54,7 +66,7 @@ let InterviewController = class InterviewController {
 };
 exports.InterviewController = InterviewController;
 __decorate([
-    (0, common_1.Post)(),
+    (0, common_1.Post)(['', 'start']),
     (0, common_1.UseInterceptors)((0, platform_express_1.FileInterceptor)('resume')),
     __param(0, (0, common_1.Req)()),
     __param(1, (0, common_1.Body)('role')),
@@ -62,7 +74,7 @@ __decorate([
     __param(3, (0, common_1.Body)('topics')),
     __param(4, (0, common_1.UploadedFile)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String, String, String, Object]),
+    __metadata("design:paramtypes", [Object, String, String, Object, Object]),
     __metadata("design:returntype", Promise)
 ], InterviewController.prototype, "createInterview", null);
 __decorate([
@@ -80,7 +92,7 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], InterviewController.prototype, "getInterview", null);
 exports.InterviewController = InterviewController = __decorate([
-    (0, common_1.Controller)(),
+    (0, common_1.Controller)(['interview', 'interviews', '']),
     (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard),
     __metadata("design:paramtypes", [interview_service_1.InterviewService])
 ], InterviewController);

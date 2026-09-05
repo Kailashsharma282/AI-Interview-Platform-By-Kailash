@@ -16,9 +16,9 @@ let AppModule = class AppModule {
     configure(consumer) {
         consumer
             .apply(proxy_middleware_1.AuthProxyMiddleware)
-            .forRoutes('auth')
+            .forRoutes('auth', 'auth/*', 'api/auth', 'api/auth/*')
             .apply(proxy_middleware_1.InterviewProxyMiddleware)
-            .forRoutes('interview');
+            .forRoutes('interview', 'interview/*', 'interviews', 'interviews/*', 'api/interview', 'api/interview/*', 'api/interviews', 'api/interviews/*');
     }
 };
 exports.AppModule = AppModule;

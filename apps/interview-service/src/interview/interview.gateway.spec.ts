@@ -4,6 +4,12 @@ import { InterviewService } from './interview.service';
 import { RedisService } from '../redis/redis.service';
 import { JwtService } from '@nestjs/jwt';
 
+jest.mock('axios', () => ({
+  post: jest.fn().mockResolvedValue({
+    data: { question: 'Tell me about yourself', score: 85, feedback: 'Great start', follow_up_question: null },
+  }),
+}));
+
 describe('InterviewGateway', () => {
   let gateway: InterviewGateway;
   let interviewService: InterviewService;
@@ -11,12 +17,14 @@ describe('InterviewGateway', () => {
   let jwtService: JwtService;
 
   const mockInterviewService = {
-    processAnswer: jest.fn(),
+    updateStatus: jest.fn().mockResolvedValue({ id: 'int-123', status: 'IN_PROGRESS' }),
+    saveQuestion: jest.fn().mockResolvedValue({ id: 'q-1', text: 'Tell me about yourself' }),
+    saveAnswerAndEvaluation: jest.fn().mockResolvedValue({ id: 'q-1' }),
   };
 
   const mockRedisService = {
-    get: jest.fn(),
-    set: jest.fn(),
+    getSession: jest.fn(),
+    setSession: jest.fn(),
   };
 
   const mockJwtService = {
@@ -61,6 +69,15 @@ describe('InterviewGateway', () => {
       expect(mockClient.disconnect).not.toHaveBeenCalled();
       expect(mockClient.data.user).toEqual({ sub: 'user-123' });
     });
+
+    it('should accept Bearer token in headers', () => {
+      const mockClient = { handshake: { headers: { authorization: 'Bearer valid-header-token' } }, disconnect: jest.fn(), data: {} } as any;
+      mockJwtService.verify.mockReturnValue({ sub: 'user-123' });
+      gateway.handleConnection(mockClient);
+      expect(mockJwtService.verify).toHaveBeenCalledWith('valid-header-token');
+      expect(mockClient.disconnect).not.toHaveBeenCalled();
+      expect(mockClient.data.user).toEqual({ sub: 'user-123' });
+    });
   });
 
   describe('handleJoinInterview', () => {
@@ -68,13 +85,26 @@ describe('InterviewGateway', () => {
       const mockClient = { data: { user: { sub: 'user-123' } }, join: jest.fn(), emit: jest.fn() } as any;
       const payload = { interviewId: 'int-123' };
       
-      mockRedisService.get.mockResolvedValue(JSON.stringify({ id: 'int-123', status: 'CREATED' }));
+      mockRedisService.getSession.mockResolvedValue({ id: 'int-123', status: 'CREATED', topics: ['Node.js'] });
       
       await gateway.handleJoinInterview(mockClient, payload);
       
-      expect(mockClient.join).toHaveBeenCalledWith('int-123');
+      expect(mockClient.join).toHaveBeenCalledWith('interview_int-123');
+      expect(mockInterviewService.updateStatus).toHaveBeenCalledWith('int-123', 'IN_PROGRESS');
       expect(mockClient.emit).toHaveBeenCalledWith('INTERVIEW_STARTED', expect.any(Object));
-      expect(mockRedisService.set).toHaveBeenCalled(); // Should update status to IN_PROGRESS
+    });
+
+    it('should emit ERROR if session is not found', async () => {
+      const mockClient = { data: { user: { sub: 'user-123' } }, join: jest.fn(), emit: jest.fn() } as any;
+      const payload = { interviewId: 'int-missing' };
+
+      mockRedisService.getSession.mockResolvedValue(null);
+
+      await gateway.handleJoinInterview(mockClient, payload);
+
+      expect(mockClient.join).toHaveBeenCalledWith('interview_int-missing');
+      expect(mockClient.emit).toHaveBeenCalledWith('ERROR', { message: 'Interview session could not be found' });
+      expect(mockInterviewService.updateStatus).not.toHaveBeenCalled();
     });
   });
 });

@@ -1,9 +1,12 @@
-import { Outlet, Link } from 'react-router-dom';
-import { Sun, Moon } from 'lucide-react';
+import { Outlet, Link, useNavigate } from 'react-router-dom';
+import { Sun, Moon, LogOut, User as UserIcon } from 'lucide-react';
 import { useState, useEffect } from 'react';
+import { useAuthStore } from '../store/useAuthStore';
 
 export function RootLayout() {
   const [isDark, setIsDark] = useState(true);
+  const { isAuthenticated, user, logout } = useAuthStore();
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (isDark) {
@@ -12,6 +15,11 @@ export function RootLayout() {
       document.documentElement.classList.remove('dark');
     }
   }, [isDark]);
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login');
+  };
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-background transition-colors duration-300">
@@ -55,7 +63,7 @@ export function RootLayout() {
           </nav>
 
           {/* Right Actions */}
-          <div className="flex items-center gap-5">
+          <div className="flex items-center gap-4">
             <button 
               onClick={() => setIsDark(!isDark)}
               className="text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full"
@@ -65,8 +73,30 @@ export function RootLayout() {
                  {isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
               </div>
             </button>
-            <Link to="/login" className="px-6 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#15161E] hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-white text-sm font-medium transition-all hover:scale-105 active:scale-95 shadow-sm hover:shadow-md">Log In</Link>
-            <Link to="/register" className="px-6 py-2 rounded-full bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-400 hover:to-purple-500 text-white text-sm font-medium shadow-[0_0_15px_rgba(99,102,241,0.3)] hover:shadow-[0_0_25px_rgba(99,102,241,0.6)] transition-all hover:scale-105 active:scale-95">Get Started</Link>
+            {isAuthenticated ? (
+              <div className="flex items-center gap-3">
+                <Link 
+                  to="/dashboard" 
+                  className="px-5 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#15161E] hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-white text-sm font-medium transition-all hover:scale-105 active:scale-95 shadow-sm flex items-center gap-2"
+                >
+                  <UserIcon className="w-4 h-4 text-blue-500" />
+                  <span>{user?.name || 'Dashboard'}</span>
+                </Link>
+                <button
+                  onClick={handleLogout}
+                  className="p-2 text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 rounded-full transition-colors"
+                  title="Log Out"
+                  aria-label="Log Out"
+                >
+                  <LogOut className="w-4 h-4" />
+                </button>
+              </div>
+            ) : (
+              <>
+                <Link to="/login" className="px-6 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#15161E] hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-white text-sm font-medium transition-all hover:scale-105 active:scale-95 shadow-sm hover:shadow-md">Log In</Link>
+                <Link to="/register" className="px-6 py-2 rounded-full bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-400 hover:to-purple-500 text-white text-sm font-medium shadow-[0_0_15px_rgba(99,102,241,0.3)] hover:shadow-[0_0_25px_rgba(99,102,241,0.6)] transition-all hover:scale-105 active:scale-95">Get Started</Link>
+              </>
+            )}
           </div>
         </div>
       </header>

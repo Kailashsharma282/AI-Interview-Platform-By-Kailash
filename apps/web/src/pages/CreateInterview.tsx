@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { Briefcase, Layers, UploadCloud, ChevronRight, ChevronLeft, CheckCircle2, Mic, MicOff, Video, VideoOff } from 'lucide-react';
 import { useCreateInterview } from '../api/queries';
+import { useAuthStore } from '../store/useAuthStore';
 
 const ROLES = ['Frontend Engineer', 'Backend Engineer', 'Full Stack Engineer', 'System Design', 'Data Scientist'];
 const DIFFICULTIES = ['Easy', 'Medium', 'Hard', 'Expert'];
@@ -14,6 +15,7 @@ const TOPICS = {
 
 export function CreateInterview() {
   const navigate = useNavigate();
+  const { isAuthenticated } = useAuthStore();
   const [step, setStep] = useState(1);
   const [config, setConfig] = useState({
     role: '',
@@ -23,6 +25,20 @@ export function CreateInterview() {
   });
   const [deviceStatus, setDeviceStatus] = useState({ mic: false, cam: false });
   const [stream, setStream] = useState<MediaStream | null>(null);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      navigate('/login');
+    }
+  }, [isAuthenticated, navigate]);
+
+  useEffect(() => {
+    return () => {
+      if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+      }
+    };
+  }, [stream]);
 
   const { mutate: createInterviewMutate, isPending: isSubmitting } = useCreateInterview();
 

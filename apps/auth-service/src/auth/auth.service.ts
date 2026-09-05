@@ -37,7 +37,7 @@ export class AuthService {
       }
     });
 
-    return this.generateTokens(user.id, user.email);
+    return this.generateTokens(user.id, user.email, { name: user.name, target_role: user.target_role });
   }
 
   async login(dto: LoginDto) {
@@ -54,7 +54,7 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    return this.generateTokens(user.id, user.email);
+    return this.generateTokens(user.id, user.email, { name: user.name, target_role: user.target_role });
   }
 
   async logout(userId: string) {
@@ -88,7 +88,8 @@ export class AuthService {
       }
       
       await this.prisma.refreshToken.delete({ where: { id: matchedToken.id } });
-      return this.generateTokens(userId, payload.email);
+      const user = await this.prisma.user.findUnique({ where: { id: userId } });
+      return this.generateTokens(userId, payload.email, { name: user?.name, target_role: user?.target_role });
     } catch (e) {
       throw new UnauthorizedException('Invalid refresh token');
     }
@@ -111,7 +112,7 @@ export class AuthService {
       });
     } else if (user.auth_provider === 'LOCAL') {
       // Optional: link account if they previously signed up with email
-      await this.prisma.user.update({
+      user = await this.prisma.user.update({
         where: { id: user.id },
         data: {
           auth_provider: profile.provider,
@@ -120,7 +121,7 @@ export class AuthService {
       });
     }
 
-    return this.generateTokens(user.id, user.email);
+    return this.generateTokens(user.id, user.email, { name: user.name, target_role: user.target_role });
   }
 
   async createDemoUser() {
@@ -134,16 +135,23 @@ export class AuthService {
         data: {
           email: demoEmail,
           name: 'Demo User',
+          target_role: 'Full Stack Engineer',
           auth_provider: 'LOCAL',
         }
       });
     }
 
-    return this.generateTokens(user.id, user.email);
+    return this.generateTokens(user.id, user.email, { name: user.name, target_role: user.target_role });
   }
 
-  private async generateTokens(userId: string, email: string) {
-    const payload = { sub: userId, email };
+  private async generateTokens(
+    userId: string,
+    email: string,
+    extra?: { name?: string | null; target_role?: string | null },
+  ) {
+    const payload: Record<string, any> = { sub: userId, email };
+    if (extra?.name) payload.name = extra.name;
+    if (extra?.target_role) payload.target_role = extra.target_role;
     
     const accessToken = this.jwtService.sign(payload);
     const refreshToken = this.jwtService.sign(payload, { 

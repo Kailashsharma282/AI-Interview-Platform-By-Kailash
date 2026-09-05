@@ -13,6 +13,7 @@ let AuthProxyMiddleware = class AuthProxyMiddleware {
     proxy = (0, http_proxy_middleware_1.createProxyMiddleware)({
         target: process.env.AUTH_SERVICE_URL || 'http://localhost:3001',
         changeOrigin: true,
+        pathRewrite: { '^/api': '' },
     });
     use(req, res, next) {
         this.proxy(req, res, next);
@@ -26,6 +27,7 @@ let InterviewProxyMiddleware = class InterviewProxyMiddleware {
     proxy = (0, http_proxy_middleware_1.createProxyMiddleware)({
         target: process.env.INTERVIEW_SERVICE_URL || 'http://localhost:3002',
         changeOrigin: true,
+        pathRewrite: { '^/api': '' },
     });
     use(req, res, next) {
         this.proxy(req, res, next);

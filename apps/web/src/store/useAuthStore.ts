@@ -28,7 +28,12 @@ export const useAuthStore = create<AuthState>()(
       login: (accessToken, refreshToken) => {
         try {
           const decoded: any = jwtDecode(accessToken);
-          const user = { id: decoded.sub, email: decoded.email };
+          const user = {
+            id: decoded.sub,
+            email: decoded.email,
+            name: decoded.name,
+            target_role: decoded.target_role,
+          };
           set({ accessToken, refreshToken, user, isAuthenticated: true });
         } catch (e) {
           console.error("Failed to decode token", e);

@@ -30,10 +30,12 @@ let InterviewGateway = class InterviewGateway {
     }
     async handleConnection(client) {
         try {
-            const token = client.handshake.auth.token?.split(' ')[1] || client.handshake.headers.authorization?.split(' ')[1];
-            if (!token)
+            let rawToken = client.handshake?.auth?.token || client.handshake?.headers?.authorization;
+            if (!rawToken)
                 throw new Error('No token provided');
+            const token = rawToken.startsWith('Bearer ') ? rawToken.slice(7) : rawToken;
             const decoded = this.jwtService.verify(token);
+            client.data = client.data || {};
             client.data.user = decoded;
             console.log(`Client connected: ${client.id} (User: ${decoded.sub})`);
         }
