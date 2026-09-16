@@ -16,13 +16,35 @@ export function Results() {
   }
 
   const questions = interview.questions || [];
-  const scoredQuestions = questions.filter((q: any) => q.answer?.evaluation);
+  // Backend shape (Prisma): Question { content, answers: [{ transcript, evaluations: [{ score, feedback }] }] }
+  // Helpers stay backward-compatible with legacy { answer: { content, evaluation } } shape.
+  const getEvaluation = (q: any) => {
+    if (q.answer?.evaluation) return q.answer.evaluation;
+    if (q.answers?.[0]?.evaluation) return q.answers[0].evaluation;
+    if (Array.isArray(q.answers?.[0]?.evaluations)) return q.answers[0].evaluations[0];
+    return undefined;
+  };
+  const getTranscript = (q: any) =>
+    q.answer?.content || q.answers?.[0]?.transcript || q.answers?.[0]?.content || '';
+  const getFeedbackText = (evaluation: any) => {
+    if (!evaluation) return '';
+    const feedback = evaluation.feedback;
+    if (typeof feedback === 'string') return feedback;
+    if (typeof feedback?.text === 'string') return feedback.text;
+    try {
+      return JSON.stringify(feedback);
+    } catch {
+      return String(feedback);
+    }
+  };
+  const getRole = () => interview.role || interview.target_role || 'General';
+  const scoredQuestions = questions.filter((q: any) => getEvaluation(q));
   
   let totalScore = 0;
   const chartData: any[] = [];
   
   scoredQuestions.forEach((q: any, i: number) => {
-    const score = q.answer.evaluation.score;
+    const score = getEvaluation(q).score;
     totalScore += score;
     chartData.push({
       name: `Q${i + 1}`,
@@ -49,7 +71,7 @@ export function Results() {
 
       <div className="flex flex-col md:flex-row items-start justify-between gap-6 mb-8">
         <div>
-          <h1 className="text-3xl font-bold mb-2">{interview.target_role || 'General'} Interview Results</h1>
+          <h1 className="text-3xl font-bold mb-2">{getRole()} Interview Results</h1>
           <p className="text-slate-400">Completed on {new Date(interview.created_at).toLocaleDateString()} • Difficulty: {interview.difficulty}</p>
         </div>
         
@@ -105,7 +127,7 @@ export function Results() {
       <h2 className="text-2xl font-bold mb-6">Question by Question Analysis</h2>
       <div className="space-y-6">
         {questions.map((q: any, i: number) => {
-          const evalData = q.answer?.evaluation;
+          const evalData = getEvaluation(q);
           if (!evalData) return null;
           
           return (
@@ -118,11 +140,11 @@ export function Results() {
               </div>
               <div className="bg-slate-900/50 p-4 rounded-xl mb-4 text-slate-300">
                 <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">Your Answer</span>
-                {q.answer.content}
+                {getTranscript(q)}
               </div>
               <div className="bg-primary/10 p-4 rounded-xl text-slate-200">
                 <span className="text-xs font-bold text-primary uppercase tracking-wider block mb-1">AI Feedback</span>
-                {evalData.feedback}
+                {getFeedbackText(evalData)}
               </div>
             </div>
           );

@@ -15,8 +15,8 @@ export function Demo() {
       const { data: authData } = await apiClient.post('/auth/demo');
       const token = authData.access_token;
       
-      // 2. Create Interview using the token
-      const { data: interview } = await apiClient.post('/interview', 
+      // 2. Create Interview using the token (canonical plural route via api-gateway)
+      const { data: interview } = await apiClient.post('/interviews/start', 
         { role, difficulty, topics: JSON.stringify(topics) }, 
         { headers: { Authorization: `Bearer ${token}` } }
       );

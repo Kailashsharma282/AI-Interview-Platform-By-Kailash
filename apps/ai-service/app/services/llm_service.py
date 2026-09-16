@@ -10,7 +10,8 @@ from app.models.schemas import CandidateContext, EvaluationResponse
 class LLMService:
     def __init__(self):
         # Fallback to a dummy key if not set, or we can mock it entirely for dev
-        api_key = os.getenv("OPENAI_API_KEY", "dummy-key")
+        # Supports both OPENAI_API_KEY (code convention) and LLM_API_KEY (.env convention)
+        api_key = os.getenv("OPENAI_API_KEY") or os.getenv("LLM_API_KEY", "dummy-key")
         if AsyncOpenAI:
             self.client = AsyncOpenAI(api_key=api_key)
         else:
@@ -36,7 +37,8 @@ Difficulty: {context.difficulty}
         return prompt
 
     async def generate_next_question(self, context: CandidateContext, previous_qa: list) -> str:
-        if os.getenv("MOCK_AI") == "true" or not os.getenv("OPENAI_API_KEY") or not self.client:
+        api_key = os.getenv("OPENAI_API_KEY") or os.getenv("LLM_API_KEY")
+        if os.getenv("MOCK_AI") == "true" or not api_key or not self.client:
             return f"Mock Question: Can you explain a complex problem you solved related to {context.topics[0] if context.topics else 'your field'}?"
 
         messages = [{"role": "system", "content": self._build_system_prompt(context)}]
@@ -58,7 +60,8 @@ Difficulty: {context.difficulty}
             return "Could you elaborate more on your previous answer?"
 
     async def evaluate_answer(self, context: CandidateContext, question: str, answer: str) -> EvaluationResponse:
-        if os.getenv("MOCK_AI") == "true" or not os.getenv("OPENAI_API_KEY") or not self.client:
+        api_key = os.getenv("OPENAI_API_KEY") or os.getenv("LLM_API_KEY")
+        if os.getenv("MOCK_AI") == "true" or not api_key or not self.client:
             return EvaluationResponse(
                 score=85,
                 feedback="This is a solid answer. You covered the basics well.",

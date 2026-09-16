@@ -17,6 +17,19 @@ export function Dashboard() {
 
   const totalInterviews = interviews.length;
   
+  // Backend shape (Prisma): Interview { role, questions: [{ answers: [{ transcript, evaluations: [{ score, feedback }] }] }] }
+  // Helpers below stay backward-compatible with legacy { target_role, resume_text, questions[].answer.evaluation } shapes.
+  const getInterviewRole = (interview: any) => interview.role || interview.target_role || 'General';
+  const getQuestionScore = (q: any): number | null => {
+    const legacy = q.answer?.evaluation?.score;
+    if (typeof legacy === 'number') return legacy;
+    const evaluations = q.answers?.[0]?.evaluations;
+    if (Array.isArray(evaluations) && typeof evaluations[0]?.score === 'number') return evaluations[0].score;
+    const single = q.answers?.[0]?.evaluation;
+    if (typeof single?.score === 'number') return single.score;
+    return null;
+  };
+
   // Calculate average score
   let totalScore = 0;
   let scoredCount = 0;
@@ -25,8 +38,9 @@ export function Dashboard() {
     let qs = 0;
     if (interview.questions && interview.questions.length > 0) {
       interview.questions.forEach((q: any) => {
-        if (q.answer?.evaluation?.score) {
-          intScore += q.answer.evaluation.score;
+        const score = getQuestionScore(q);
+        if (typeof score === 'number') {
+          intScore += score;
           qs++;
         }
       });
@@ -39,8 +53,9 @@ export function Dashboard() {
   
   const avgScore = scoredCount > 0 ? Math.round(totalScore / scoredCount) : 0;
   
-  // Calculate resumes
-  const resumesCount = interviews.filter((i: any) => i.resume_text).length;
+  // Resumes are stored in a separate table; Interview payload carries no resume_text.
+  // Count interviews that embed resume context when present (forward/backward compatible).
+  const resumesCount = interviews.filter((i: any) => i.resume_text || i.resume).length;
 
   return (
     <div className="flex-1 w-full max-w-7xl mx-auto px-4 py-8">
@@ -102,8 +117,9 @@ export function Dashboard() {
                 let c = 0;
                 if (interview.questions) {
                   interview.questions.forEach((q: any) => {
-                    if (q.answer?.evaluation?.score) {
-                      s += q.answer.evaluation.score;
+                    const score = getQuestionScore(q);
+                    if (typeof score === 'number') {
+                      s += score;
                       c++;
                     }
                   });
@@ -112,7 +128,7 @@ export function Dashboard() {
                 
                 return (
                   <tr key={interview.id} className="hover:bg-slate-800/20 transition-colors">
-                    <td className="p-4 font-medium text-white">{interview.target_role || 'General'}</td>
+                    <td className="p-4 font-medium text-white">{getInterviewRole(interview)}</td>
                     <td className="p-4 text-slate-300">{new Date(interview.created_at).toLocaleDateString()}</td>
                     <td className="p-4 text-slate-300">{score}</td>
                     <td className="p-4">

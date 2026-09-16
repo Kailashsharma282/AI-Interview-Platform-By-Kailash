@@ -30,7 +30,8 @@ async def health_check():
 @app.post("/api/transcribe")
 async def transcribe_audio(audio: UploadFile = File(...)):
     try:
-        if os.getenv("MOCK_AI") == "true" or not os.getenv("OPENAI_API_KEY"):
+        api_key = os.getenv("OPENAI_API_KEY") or os.getenv("LLM_API_KEY") or os.getenv("STT_API_KEY")
+        if os.getenv("MOCK_AI") == "true" or not api_key:
             logger.info("Using mock transcription")
             return {"transcript": "This is a transcribed mock response from the candidate."}
             
